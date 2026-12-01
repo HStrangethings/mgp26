@@ -46,8 +46,14 @@ fun SettingsPage(modifier: Modifier = Modifier) {
 private fun ApplyCardSection() {
     var fullName by rememberSaveable { mutableStateOf("") }
     var income by rememberSaveable { mutableStateOf("") }     // kept as text, converted on submit
-    var cardType by rememberSaveable { mutableStateOf("Debit") }
+    var cardType by rememberSaveable { mutableStateOf("") }   // "" = nothing picked yet
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var showErrors by rememberSaveable { mutableStateOf(false) }  // only after the first Submit
+
+    // Each check returns an error message, or null when the field is fine.
+    val nameError = validateName(fullName)
+    val incomeError = validateIncome(income)
+    val typeError = if (cardType.isEmpty()) "Choose Debit or Credit" else null
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -56,20 +62,24 @@ private fun ApplyCardSection() {
 
             OutlinedTextField(
                 value = fullName,
-                onValueChange = { fullName = it },
+                onValueChange = { fullName = it; submitted = false },
                 label = { Text("Full name") },
                 singleLine = true,
+                isError = showErrors && nameError != null,
+                supportingText = { if (showErrors && nameError != null) Text(nameError) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = income,
-                onValueChange = { income = it },
+                onValueChange = { income = it; submitted = false },
                 label = { Text("Monthly income ($)") },
                 singleLine = true,
                 // number pad instead of the full keyboard
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = showErrors && incomeError != null,
+                supportingText = { if (showErrors && incomeError != null) Text(incomeError) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
@@ -79,23 +89,62 @@ private fun ApplyCardSection() {
                 listOf("Debit", "Credit").forEach { type ->
                     FilterChip(
                         selected = cardType == type,
-                        onClick = { cardType = type },
+                        onClick = { cardType = type; submitted = false },
                         label = { Text(type) },
                         modifier = Modifier.padding(end = 8.dp)
                     )
                 }
             }
+            // chips have no supportingText, so the error goes underneath
+            if (showErrors && typeError != null) {
+                Text(
+                    typeError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             Spacer(Modifier.height(12.dp))
 
-            Button(onClick = { submitted = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = {
+                    showErrors = true
+                    submitted = nameError == null && incomeError == null && typeError == null
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Submit application")
             }
 
             if (submitted) {
                 Spacer(Modifier.height(8.dp))
-                Text("$cardType card application sent for $fullName.")
+                Text(
+                    "Success! $cardType card application sent for ${fullName.trim()}.",
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
+    }
+}
+
+/** Name must be filled in, at least 2 characters, letters and spaces only. */
+private fun validateName(name: String): String? {
+    val trimmed = name.trim()
+    return when {
+        trimmed.isEmpty() -> "Full name is required"
+        trimmed.length < 2 -> "Name is too short"
+        !trimmed.all { it.isLetter() || it == ' ' } -> "Use letters and spaces only"
+        else -> null
+    }
+}
+
+/** Income must be a number above zero. */
+private fun validateIncome(income: String): String? {
+    val amount = income.trim().toDoubleOrNull()   // null if it is not a number
+    return when {
+        income.isBlank() -> "Monthly income is required"
+        amount == null -> "Enter a number, e.g. 2500"
+        amount <= 0 -> "Income must be more than 0"
+        else -> null
     }
 }
 
