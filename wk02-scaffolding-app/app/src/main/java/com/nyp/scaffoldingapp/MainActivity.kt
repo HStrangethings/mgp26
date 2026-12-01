@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.nyp.scaffoldingapp.ui.pages.*
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
-import practice.wk03.Settingspage
 
 
 /**
@@ -21,7 +20,7 @@ import practice.wk03.Settingspage
  */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     PAGE1("Page 1", R.drawable.ic_home),
-    PAGE2("Page 2", R.drawable.ic_email),
+    PAGE2("Settings", R.drawable.ic_email),
     PAGE3("Page 3", R.drawable.ic_list),
     PAGE4("Page 4", R.drawable.ic_star)
 }
@@ -70,7 +69,7 @@ fun AppScaffold() {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> Page1()
-                Tab.PAGE2 -> Settingspage()
+                Tab.PAGE2 -> SettingsPage()
                 Tab.PAGE3 -> Page3()
                 Tab.PAGE4 -> Page4()
             }
