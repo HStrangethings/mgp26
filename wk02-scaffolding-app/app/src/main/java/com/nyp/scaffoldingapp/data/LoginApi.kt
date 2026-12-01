@@ -11,7 +11,7 @@ import java.net.URL
 object LoginApi{
 
     //LINKTO JASONMOMOAHUSERS.JSON
-    private const val ENDPOINT = "ltkg9l.mockapi.dog/"
+    private const val ENDPOINT = "https://ltkg9l.mockapi.dog/"
     private const val TIMEOUT_MS = 10_000 //failsafe, I don't fucking want it to freeze
 
     suspend fun isRegistered(userId: String): Boolean = withContext(Dispatchers.IO) {
