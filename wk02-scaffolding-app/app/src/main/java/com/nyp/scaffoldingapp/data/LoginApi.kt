@@ -35,6 +35,43 @@ object LoginApi{
         }
     }
 
+    suspend fun getUsername(userId: String): String? =
+        withContext(Dispatchers.IO) {
+
+            val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
+
+            try {
+                connection.connectTimeout = TIMEOUT_MS
+                connection.readTimeout = TIMEOUT_MS
+
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw IOException("Server returned ${connection.responseCode}")
+                }
+
+                val body = connection.inputStream.bufferedReader().use {
+                    it.readText()
+                }
+
+                val users = JSONArray(body)
+
+                for (index in 0 until users.length()) {
+                    val user = users.getJSONObject(index)
+
+                    if (user.optString("id") == userId &&
+                        user.optBoolean("registered", false)) {
+
+                        return@withContext user.optString("name")
+                    }
+                }
+
+                null
+
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+
     // Separate function so each one does ONE job: parse and check.
     private fun containsRegisteredUser(body: String, userId: String): Boolean {
         val users = JSONArray(body) // throws JSONException if the body is not a JSON array

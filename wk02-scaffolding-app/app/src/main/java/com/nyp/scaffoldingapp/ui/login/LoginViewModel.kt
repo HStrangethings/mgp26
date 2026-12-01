@@ -15,7 +15,7 @@ import java.net.SocketTimeoutException
 sealed interface LoginState {
     data object Idle : LoginState                        // waiting for the user to type and press the button
     data object Checking : LoginState                    // request in progress
-    data object Success : LoginState                     // registered: show the main menu
+    data class Success(val username: String) : LoginState // registered: show the main menu
     data class Error(val message: String) : LoginState   // shown in the popup
 }
 
@@ -37,11 +37,20 @@ class LoginViewModel : ViewModel() {
         // viewModelScope: the request is cancelled automatically if the ViewModel goes away.
         viewModelScope.launch {
             try {
-                val registered = LoginApi.isRegistered(input.trim())
+                val userId = input.trim()
+
+                val registered = LoginApi.isRegistered(userId)
+
                 _state.value = if (registered) {
-                    LoginState.Success
+                    val username = LoginApi.getUsername(userId)
+
+                    if (username != null) {
+                        LoginState.Success(username)
+                    } else {
+                        LoginState.Error("Username not found!")
+                    }
                 } else {
-                    LoginState.Error("User not registered!") // the popup text
+                    LoginState.Error("User not registered!")
                 }
             } catch (e: SocketTimeoutException) {
                 // Most specific first, otherwise the general catch below would swallow it.

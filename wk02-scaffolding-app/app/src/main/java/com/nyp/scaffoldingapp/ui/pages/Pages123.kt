@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.nyp.scaffoldingapp.data.LoginApi
 import com.nyp.scaffoldingapp.R
 
 /**
@@ -23,16 +24,24 @@ import com.nyp.scaffoldingapp.R
  * job — four labels is one section, four times.
  */
 
+
 @Composable
-fun Page1(modifier: Modifier = Modifier){
-    val username = "username"
+fun Page1(
+    username: String,
+    modifier: Modifier = Modifier
+) {
     val balance = "S$0.00"
+
     HomeScreen(
         username = username,
         balance = balance,
         modifier = modifier
     )
 }
+
+
+
+
 @Composable
 fun HomeScreen(
     username: String,

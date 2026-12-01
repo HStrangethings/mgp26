@@ -56,7 +56,9 @@ fun AppRoot() {
     val loginState by loginViewModel.state.collectAsState()
 
     if (loginState is LoginState.Success) {
-        AppScaffold()                 // the main menu with the bottom bar (defined below)
+        AppScaffold(
+            username = (loginState as LoginState.Success).username
+        )                // the main menu with the bottom bar (defined below)
     } else {
         LoginPage(loginViewModel)
     }
@@ -67,7 +69,7 @@ fun AppRoot() {
  * NOTE: this function must NOT call AppRoot().
  */
 @Composable
-fun AppScaffold() {
+fun AppScaffold(username: String) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
@@ -95,7 +97,7 @@ fun AppScaffold() {
         // Use the padding Scaffold gives you, or your content hides behind the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-                Tab.PAGE1 -> Page1()
+                Tab.PAGE1 -> Page1(username = username)
                 Tab.PAGE2 -> Page2()
                 Tab.PAGE3 -> Page3()
                 Tab.PAGE4 -> Page4()
