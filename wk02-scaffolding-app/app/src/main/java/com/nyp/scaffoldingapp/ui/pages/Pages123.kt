@@ -1,87 +1,137 @@
 package com.nyp.scaffoldingapp.ui.pages
-//BITCH IS MY FAVOURITE WORD CUZ THAT'S WHAT I CALL MY WIFE MUAHAHAGAHAHAHAH
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import com.nyp.scaffoldingapp.data.LoginApi
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.nyp.scaffoldingapp.R
+import com.nyp.scaffoldingapp.data.User
+import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
+import java.util.Locale
 
-/**
- * Pages 1 to 3 are placeholders. They exist so the navigation bar has
- * somewhere to go.
- *
- * Replace them. The rubric asks for four sections, each doing a DIFFERENT
- * job — four labels is one section, four times.
- */
-
-
+// ─────────────────────────────────────────────────────────────
+// PAGE 1 (Home). Receives the logged-in user (read from users.json at login)
+// and turns its fields into the text HomeScreen displays.
+// ─────────────────────────────────────────────────────────────
 @Composable
 fun Page1(
-    username: String,
+    user: User,
     modifier: Modifier = Modifier
 ) {
-    val balance = "S$0.00"
+    // "\$%,.2f" formats 3823337.5 as $3,823,337.50. "\$" escapes the dollar sign so Kotlin
+    // does not read it as a template; Locale.US keeps the comma/dot style on every phone.
+    val balance = "\$%,.2f".format(Locale.US, user.balance)
 
     HomeScreen(
-        username = username,
+        username = user.name,
         balance = balance,
         modifier = modifier
     )
 }
 
-
-
-
+// ─────────────────────────────────────────────────────────────
+// HomeScreen: banner image with the greeting on top, then the balance card.
+// No state of its own: it only draws what it is given (stateless)
+// ─────────────────────────────────────────────────────────────
 @Composable
 fun HomeScreen(
     username: String,
     balance: String,
     modifier: Modifier = Modifier
-){
-    //shit
+) {
     Column(modifier = modifier.fillMaxSize()) {
-        //image bitch
+
+        // 1. HEADER: your banner image, a dark fade at the bottom, and the greeting on top.
+        // Box stacks its children on top of each other, first child at the back.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
-                .background(color = MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ){
-           Image(
-               painter = painterResource(R.drawable.banner),
-               contentDescription = "bank banner",
-               contentScale = ContentScale.Crop,
-               modifier = Modifier.fillMaxSize()
-
-           )
-        }
-        //underimage
-        HorizontalDivider()
-        //Cheapo mfer = his money
-        Column(modifier = Modifier
-            .fillMaxWidth()
-            .padding(all = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(32.dp)
+                .height(240.dp)
         ) {
-            Text(
-                text = username,
-                style = MaterialTheme.typography.titleLarge
+            Image(
+                painter = painterResource(R.drawable.banner),
+                contentDescription = "Bank banner",
+                contentScale = ContentScale.Crop,              // fill the box, crop the overflow
+                modifier = Modifier.matchParentSize()
             )
-            Text(
-                text = balance,
-                style = MaterialTheme.typography.headlineMedium
+
+            // Dark fade so the white text stays readable whatever the picture looks like.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
+                        )
+                    )
             )
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 24.dp, end = 24.dp, bottom = 48.dp) // room for the card to overlap
+            ) {
+                Text(
+                    text = "Welcome back,",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+                Text(
+                    text = username,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
         }
+
+        // 2. BALANCE CARD: raised panel that overlaps the bottom of the banner.
+        ElevatedCard(
+            shape = RoundedCornerShape(20.dp),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .offset(y = (-32).dp)                          // pull the card up over the banner
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Text(
+                    text = "Available balance",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = balance,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // The empty space below is left for the recent transactions list later.
     }
 }
+
+

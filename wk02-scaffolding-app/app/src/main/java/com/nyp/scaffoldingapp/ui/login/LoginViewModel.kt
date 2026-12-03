@@ -3,6 +3,7 @@ package com.nyp.scaffoldingapp.ui.login
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.scaffoldingapp.data.LoginApi
+import com.nyp.scaffoldingapp.data.User
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,11 +12,11 @@ import kotlinx.coroutines.launch
 import org.json.JSONException
 import java.net.SocketTimeoutException
 
-// the login screen is in EXACTLY one of these states.
+// The login screen is in EXACTLY one of these states.
 sealed interface LoginState {
     data object Idle : LoginState                        // waiting for the user to type and press the button
     data object Checking : LoginState                    // request in progress
-    data class Success(val username: String) : LoginState // registered: show the main menu
+    data class Success(val user: User) : LoginState      // registered: carries the user for the main menu
     data class Error(val message: String) : LoginState   // shown in the popup
 }
 
@@ -37,18 +38,11 @@ class LoginViewModel : ViewModel() {
         // viewModelScope: the request is cancelled automatically if the ViewModel goes away.
         viewModelScope.launch {
             try {
-                val userId = input.trim()
+                // ONE request: null means nobody has this password, otherwise we get the whole User.
+                val user = LoginApi.findRegisteredUser(input.trim())
 
-                val registered = LoginApi.isRegistered(userId)
-
-                _state.value = if (registered) {
-                    val username = LoginApi.getUsername(userId)
-
-                    if (username != null) {
-                        LoginState.Success(username)
-                    } else {
-                        LoginState.Error("Username not found!")
-                    }
+                _state.value = if (user != null) {
+                    LoginState.Success(user)
                 } else {
                     LoginState.Error("User not registered!")
                 }
@@ -72,6 +66,3 @@ class LoginViewModel : ViewModel() {
         _state.value = LoginState.Idle
     }
 }
-
-
-

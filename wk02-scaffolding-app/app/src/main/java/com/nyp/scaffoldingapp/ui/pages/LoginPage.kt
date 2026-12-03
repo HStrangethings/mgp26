@@ -1,6 +1,8 @@
 package com.nyp.scaffoldingapp.ui.pages
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,74 +30,127 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.nyp.scaffoldingapp.ui.login.LoginState
 import com.nyp.scaffoldingapp.ui.login.LoginViewModel
+
+// The passwords in users.json are 6 digits long, so the field accepts at most 6.
+private const val PASSWORD_LENGTH = 6
+
 // ─────────────────────────────────────────────────────────────
 // LOGIN PAGE: the first screen the user sees (AppRoot in MainActivity decides that).
-// It draws and reports events. The checking itself happens in the ViewModel.
+// It only draws and reports events; the checking happens in the ViewModel.
 // ─────────────────────────────────────────────────────────────
 @Composable
 fun LoginPage(
     viewModel: LoginViewModel,
     modifier: Modifier = Modifier
 ) {
-    // Read-only state from the ViewModel; this function recomposes when it changes.
     val state by viewModel.state.collectAsState()
 
-    // What the user typed. rememberSaveable so rotating the phone does not wipe it (Week 3).
-    var input by rememberSaveable { mutableStateOf("") }
+    // rememberSaveable so rotating the phone does not wipe what was typed (Week 3).
+    var password by rememberSaveable { mutableStateOf("") }
+    var showPassword by rememberSaveable { mutableStateOf(false) }
 
-    // Derived state, recalculated on every keystroke: null = fine, text = error to show under the field.
-    val inputError: String? = when {
-        input.isEmpty() -> null                              // untouched, don't nag yet
-        !input.all { it.isDigit() } -> "Numbers only"        // validated as the user types
-        else -> null
-    }
+    // Derived state, recalculated on every keystroke: null = fine, text = error shown under the field.
+    val passwordError: String? =
+        if (password.isNotEmpty() && !password.all { it.isDigit() }) "Numbers only" else null
 
     val isChecking = state == LoginState.Checking
 
-    // Column + Center = the input and button sit in the vertical middle of the screen.
-    Column(
+    // The button only works when the password is complete, valid, and nothing is loading.
+    val canSubmit = password.length == PASSWORD_LENGTH && passwordError == null && !isChecking
+
+    // Box = gradient background behind everything. The gradient uses theme colours,
+    // so it follows your app theme (and dark mode) automatically.
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .safeDrawingPadding()                            // keep clear of status bar and keyboard
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,            // centre vertically
-        horizontalAlignment = Alignment.CenterHorizontally   // centre horizontally
+            .background(
+                Brush.verticalGradient(
+                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                )
+            )
     ) {
-        Text("Login", style = MaterialTheme.typography.headlineLarge)
-
-        Spacer(Modifier.height(24.dp))
-
-        OutlinedTextField(
-            value = input,
-            onValueChange = { input = it },                  // keep whatever was typed
-            label = { Text("User ID") },
-            singleLine = true,
-            isError = inputError != null,                    // red outline on error
-            supportingText = {                               // message directly under the field
-                if (inputError != null) Text(inputError)
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), // number keypad
-            enabled = !isChecking,                           // lock the field while checking
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Button(
-            onClick = { viewModel.login(input) },            // event goes UP to the ViewModel
-            // Disabled when empty, invalid, or already checking.
-            enabled = input.isNotEmpty() && inputError == null && !isChecking,
-            modifier = Modifier.fillMaxWidth()
+        // Column + Center = the content sits in the vertical middle of the screen.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()                          // keep clear of status bar and keyboard
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (isChecking) {
-                // Visible loading state inside the button.
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text("Login")
+            Text(
+                text = "Welcome back",
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary    // readable on the gradient
+            )
+            Text(
+                text = "Enter your password to continue",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+            )
+
+            Spacer(Modifier.height(32.dp))
+
+            // ElevatedCard = a raised white-ish panel that holds the form.
+            ElevatedCard(
+                shape = RoundedCornerShape(24.dp),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(24.dp)) {
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = {
+                            // Ignore keystrokes past 6 characters, so the field can never be too long.
+                            if (it.length <= PASSWORD_LENGTH) password = it
+                        },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        isError = passwordError != null,
+                        supportingText = {                     // message sits directly under the field
+                            Text(passwordError ?: "$PASSWORD_LENGTH digits")
+                        },
+                        // Dots by default, plain digits when the user taps Show.
+                        visualTransformation = if (showPassword) VisualTransformation.None
+                                               else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        trailingIcon = {
+                            TextButton(onClick = { showPassword = !showPassword }) {
+                                Text(if (showPassword) "Hide" else "Show")
+                            }
+                        },
+                        enabled = !isChecking,                 // lock the field while checking
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { viewModel.login(password) }, // event goes UP to the ViewModel
+                        enabled = canSubmit,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        if (isChecking) {
+                            // Visible loading state inside the button.
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text("Login", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
             }
         }
     }
@@ -102,9 +160,9 @@ fun LoginPage(
     val current = state
     if (current is LoginState.Error) {
         AlertDialog(
-            onDismissRequest = viewModel::dismissError,      // tapping outside or pressing back closes it
+            onDismissRequest = viewModel::dismissError,        // tapping outside or pressing back closes it
             title = { Text("Login failed") },
-            text = { Text(current.message) },                // "User not registered!" or a network message
+            text = { Text(current.message) },                  // "User not registered!" or a network message
             confirmButton = {
                 TextButton(onClick = viewModel::dismissError) { Text("OK") }
             }
