@@ -263,5 +263,5 @@ fun PayeeChip(payee: Payee, selected: Boolean, onClick: () -> Unit, modifier: Mo
 @Preview(showBackground = true)
 @Composable
 private fun TransferPagePreview() {
-    MaterialTheme { TransferPage(vm = TransferViewModel()) }
+    MaterialTheme { TransferPage() }
 }

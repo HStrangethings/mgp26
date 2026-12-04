@@ -165,5 +165,5 @@ fun SuccessBanner(message: String, modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun SettingsPagePreview() {
-    MaterialTheme { SettingsPage(vm = SettingsViewModel()) }
+    MaterialTheme { SettingsPage() }
 }
