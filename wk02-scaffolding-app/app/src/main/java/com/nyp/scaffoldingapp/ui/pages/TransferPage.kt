@@ -1,5 +1,11 @@
 package com.nyp.scaffoldingapp.ui.pages
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -13,7 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.scaffoldingapp.ui.components.ValidatedField
 import com.nyp.scaffoldingapp.ui.transfer.Payee
+import com.nyp.scaffoldingapp.ui.transfer.Transfer
+import com.nyp.scaffoldingapp.ui.transfer.TransferStep
 import com.nyp.scaffoldingapp.ui.transfer.TransferViewModel
+import java.util.Locale
 
 /**
  * Mock transfer page (tab 2). Pretends to send money: nothing actually
@@ -33,7 +42,101 @@ fun TransferPage(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Text("Transfer", style = MaterialTheme.typography.headlineMedium) }
-        item { TransferForm(vm) }
+        item {
+            // AnimatedContent fades between the steps so it is clear the screen moved on,
+            // not that the form vanished. contentKey: only animate when the step changes.
+            AnimatedContent(
+                targetState = vm.step,
+                transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(250)) },
+                contentKey = { it::class },
+                label = "transferStep"
+            ) { step ->
+                when (step) {
+                    TransferStep.Editing -> TransferForm(vm)
+                    TransferStep.Reviewing -> ReviewCard(vm)
+                    // Sending and Done carry their own copy of the transfer, so they still
+                    // draw properly while fading out after the form has been cleared
+                    is TransferStep.Sending -> SendingCard(step.transfer)
+                    is TransferStep.Done -> DoneCard(step.transfer, onNew = { vm.startNew() })
+                }
+            }
+        }
+    }
+
+    // Back on the review or done screen goes back to the form instead of
+    // leaving the tab. On the form itself this is off, so MainActivity's
+    // handler takes over and back goes to the first tab.
+    BackHandler(enabled = vm.step == TransferStep.Reviewing || vm.step is TransferStep.Done) {
+        if (vm.step == TransferStep.Reviewing) vm.backToEdit() else vm.startNew()
+    }
+}
+
+/** "$1,234.50", same style as the Home page balance. */
+fun formatMoney(amount: Double): String = "\$%,.2f".format(Locale.US, amount)
+
+/** Only show the last 4 digits, like a real banking app would. */
+private fun maskAccount(account: String): String = "•••• " + account.takeLast(4)
+
+/** Step 2: show the details and ask the user to confirm before "sending". */
+@Composable
+private fun ReviewCard(vm: TransferViewModel) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Check the details", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(12.dp))
+            DetailRow("To", vm.recipient.trim())
+            DetailRow("Account", maskAccount(vm.account.trim()))
+            DetailRow("Amount", formatMoney(vm.amount.trim().toDoubleOrNull() ?: 0.0))
+            if (vm.note.isNotBlank()) DetailRow("Note", vm.note.trim())
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { vm.backToEdit() }, modifier = Modifier.weight(1f)) {
+                    Text("Edit")
+                }
+                Button(onClick = { vm.confirm() }, modifier = Modifier.weight(1f)) {
+                    Text("Confirm")
+                }
+            }
+        }
+    }
+}
+
+/** A label on the left, the value pushed to the right. */
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Step 3: moving progress bar while the pretend bank "processes" it. */
+@Composable
+private fun SendingCard(transfer: Transfer) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                "Sending ${formatMoney(transfer.amount)} to ${transfer.recipient}…",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(Modifier.fillMaxWidth())   // no progress value = keeps moving
+        }
+    }
+}
+
+/** Step 4: the acknowledgement, same green banner as Settings. */
+@Composable
+private fun DoneCard(transfer: Transfer, onNew: () -> Unit) {
+    Column {
+        SuccessBanner(
+            "Sent ${formatMoney(transfer.amount)} to ${transfer.recipient} " +
+                    "(${maskAccount(transfer.account)}). This is a pretend transfer, no real money moved."
+        )
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onNew, modifier = Modifier.fillMaxWidth()) {
+            Text("Make another transfer")
+        }
     }
 }
 
@@ -82,7 +185,7 @@ private fun TransferForm(vm: TransferViewModel) {
             )
 
             Button(
-                onClick = { /* review screen comes next */ },
+                onClick = { vm.review() },
                 enabled = vm.canReview,
                 modifier = Modifier.fillMaxWidth()
             ) {
