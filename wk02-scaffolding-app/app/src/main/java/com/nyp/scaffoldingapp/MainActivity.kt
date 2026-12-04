@@ -2,6 +2,7 @@ package com.nyp.scaffoldingapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.annotation.DrawableRes
@@ -12,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.nyp.scaffoldingapp.ui.pages.*
 import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
-import practice.wk03.Settingspage
 
 
 /**
@@ -21,8 +21,8 @@ import practice.wk03.Settingspage
  */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     PAGE1("Page 1", R.drawable.ic_home),
-    PAGE2("Page 2", R.drawable.ic_email),
-    PAGE3("Page 3", R.drawable.ic_list),
+    PAGE2("Transfer", R.drawable.ic_email),
+    PAGE3("Settings", R.drawable.ic_settings),
     PAGE4("Page 4", R.drawable.ic_star)
 }
 
@@ -41,6 +41,12 @@ class MainActivity : ComponentActivity() {
 fun AppScaffold() {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+
+    // Back from any other tab goes to the first tab. Back from the first tab
+    // is not caught, so it still closes the app (no trapping the user).
+    BackHandler(enabled = selectedTab != Tab.PAGE1) {
+        selectedTab = Tab.PAGE1
+    }
 
     Scaffold(
         bottomBar = {
@@ -70,8 +76,8 @@ fun AppScaffold() {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> Page1()
-                Tab.PAGE2 -> Settingspage()
-                Tab.PAGE3 -> Page3()
+                Tab.PAGE2 -> TransferPage()
+                Tab.PAGE3 -> SettingsPage()
                 Tab.PAGE4 -> Page4()
             }
         }
