@@ -2,6 +2,7 @@ package com.nyp.scaffoldingapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.annotation.DrawableRes
@@ -41,6 +42,12 @@ class MainActivity : ComponentActivity() {
 fun AppScaffold() {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+
+    // Back from any other tab goes to the first tab. Back from the first tab
+    // is not caught, so it still closes the app (no trapping the user).
+    BackHandler(enabled = selectedTab != Tab.PAGE1) {
+        selectedTab = Tab.PAGE1
+    }
 
     Scaffold(
         bottomBar = {
