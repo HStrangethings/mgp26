@@ -1,6 +1,7 @@
 package com.nyp.scaffoldingapp.ui.transfer
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -50,6 +51,9 @@ class TransferViewModel : ViewModel() {
         private set
     var step by mutableStateOf<TransferStep>(TransferStep.Editing)
         private set
+
+    /** Transfers made this session, newest first. Shown in the list under the form. */
+    val recent = mutableStateListOf<Transfer>()
 
     private var nextId = 1
 
@@ -104,6 +108,7 @@ class TransferViewModel : ViewModel() {
         step = TransferStep.Sending(transfer)
         viewModelScope.launch {
             delay(SEND_DELAY_MS)
+            recent.add(0, transfer)                    // newest at the top of the list
             step = TransferStep.Done(transfer)
             clearForm()
         }

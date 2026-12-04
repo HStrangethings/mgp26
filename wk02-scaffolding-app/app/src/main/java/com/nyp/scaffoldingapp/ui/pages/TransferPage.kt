@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +62,29 @@ fun TransferPage(
                 }
             }
         }
+
+        item {
+            Text(
+                "Recent transfers",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
+        if (vm.recent.isEmpty()) {
+            // Empty state: a blank space would look like a bug
+            item {
+                Text(
+                    "No transfers yet. The ones you make will show up here.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            // key = id so Compose knows which row is new. animateItem() then slides
+            // the new transfer in at the top and pushes the older ones down.
+            items(vm.recent, key = { it.id }) { transfer ->
+                TransferRow(transfer, Modifier.animateItem())
+            }
+        }
     }
 
     // Back on the review or done screen goes back to the form instead of
@@ -75,7 +99,7 @@ fun TransferPage(
 fun formatMoney(amount: Double): String = "\$%,.2f".format(Locale.US, amount)
 
 /** Only show the last 4 digits, like a real banking app would. */
-private fun maskAccount(account: String): String = "•••• " + account.takeLast(4)
+fun maskAccount(account: String): String = "•••• " + account.takeLast(4)
 
 /** Step 2: show the details and ask the user to confirm before "sending". */
 @Composable
@@ -199,6 +223,28 @@ private fun TransferForm(vm: TransferViewModel) {
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
+        }
+    }
+}
+
+/**
+ * One row in the recent transfers list. Reusable: give it any Transfer.
+ * Same layout as ItemRow in the Week 4 notes.
+ */
+@Composable
+fun TransferRow(transfer: Transfer, modifier: Modifier = Modifier) {
+    Card(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(transfer.recipient, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (transfer.note.isBlank()) maskAccount(transfer.account)
+                    else "${maskAccount(transfer.account)} · ${transfer.note}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text("-" + formatMoney(transfer.amount), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
