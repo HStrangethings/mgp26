@@ -1,6 +1,10 @@
 package com.nyp.scaffoldingapp.ui.pages
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -43,18 +47,30 @@ fun SettingsPage(
 /** State goes down (locked), events go up (onLockedChange). */
 @Composable
 private fun CardLockSection(locked: Boolean, onLockedChange: (Boolean) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    // The card fades to red when locked, so the change is obvious at a glance
+    val cardColour by animateColorAsState(
+        targetValue = if (locked) MaterialTheme.colorScheme.errorContainer
+                      else MaterialTheme.colorScheme.surfaceVariant,
+        animationSpec = tween(300),
+        label = "lockColour"
+    )
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = cardColour)
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text("Debit card •••• 4821", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // weight(1f) pushes the switch to the right edge
-                Text(
-                    if (locked) "Card is locked" else "Card is active",
-                    modifier = Modifier.weight(1f),
-                    color = if (locked) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary
-                )
+                // weight(1f) pushes the switch to the right edge.
+                // Crossfade swaps the status text instead of it just jumping.
+                Crossfade(targetState = locked, modifier = Modifier.weight(1f), label = "lockText") { isLocked ->
+                    Text(
+                        if (isLocked) "Card is locked. No one can use it." else "Card is active",
+                        color = if (isLocked) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.primary
+                    )
+                }
                 Switch(checked = locked, onCheckedChange = onLockedChange)
             }
         }
@@ -115,10 +131,33 @@ private fun ApplyCardSection(vm: SettingsViewModel) {
                 )
             }
 
-            vm.successMessage?.let { message ->
-                Spacer(Modifier.height(8.dp))
-                Text(message, color = MaterialTheme.colorScheme.primary)
+            // The success message slides open under the button when the form is sent
+            AnimatedVisibility(
+                visible = vm.successMessage != null,
+                enter = fadeIn(tween(300)) + expandVertically(tween(300)),
+                exit = fadeOut(tween(200)) + shrinkVertically(tween(200))
+            ) {
+                SuccessBanner(vm.successMessage ?: "")
             }
+        }
+    }
+}
+
+/** Green box with a tick, used to show something went through. */
+@Composable
+fun SuccessBanner(message: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier.fillMaxWidth().padding(top = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(message, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
 }
