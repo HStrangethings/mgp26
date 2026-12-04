@@ -20,9 +20,10 @@ import com.nyp.scaffoldingapp.ui.theme.ScaffoldingTheme
  */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     PAGE1("Page 1", R.drawable.ic_home),
-    PAGE2("Settings", R.drawable.ic_email),
+    PAGE2("Transfer", R.drawable.ic_email),
     PAGE3("Page 3", R.drawable.ic_list),
-    PAGE4("Page 4", R.drawable.ic_star)
+    PAGE4("Page 4", R.drawable.ic_star),
+    SETTINGS("Settings", R.drawable.ic_settings)
 }
 
 class MainActivity : ComponentActivity() {
@@ -69,9 +70,10 @@ fun AppScaffold() {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> Page1()
-                Tab.PAGE2 -> SettingsPage()
+                Tab.PAGE2 -> TransferPage()
                 Tab.PAGE3 -> Page3()
                 Tab.PAGE4 -> Page4()
+                Tab.SETTINGS -> SettingsPage()
             }
         }
     }
